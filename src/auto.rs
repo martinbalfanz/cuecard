@@ -184,18 +184,27 @@ pub fn break_text(t: &str) -> Vec<Vec<String>> {
     let mut line: Vec<&str> = Vec::new();
     let mut in_bold = false;
 
+    // An odd number of `**` means a bold span is never closed; then bold can't be
+    // trusted to mark a phrase, and breaking proceeds as if there were none.
+    let bold_balanced = t.matches("**").count().is_multiple_of(2);
+
     for (k, w) in words.iter().enumerate() {
         line.push(w);
-        if w.matches("**").count() % 2 == 1 {
+        if bold_balanced && w.matches("**").count() % 2 == 1 {
             in_bold = !in_bold;
         }
         let next = words.get(k + 1);
         let end_sentence = ends_sentence(w);
 
+        // A sentence end always breaks, even inside bold, so a missing closing
+        // `**` can't swallow the rest of the paragraph into one line.
+        if end_sentence {
+            in_bold = false;
+        }
         let brk = match next {
             None => true,
-            Some(_) if in_bold => false,
             Some(_) if end_sentence => true,
+            Some(_) if in_bold => false,
             Some(_) if is_number(w) => false,
             Some(n) => {
                 let soft = (line.len() >= MIN_WORDS_CLAUSE && ends_clause(w))
@@ -370,6 +379,15 @@ mod tests {
     fn notes_travel_with_the_next_text() {
         let out = reflow("A. B. C. D. E.\n> slow down\nF.").unwrap();
         assert!(out.contains("E.\n\n> slow down\nF."), "{out}");
+    }
+
+    #[test]
+    fn unclosed_bold_stops_at_the_sentence_end() {
+        let s = break_text("We start **here and we keep going, because the bold never closes. Then a second sentence follows.");
+        assert_eq!(s.len(), 2, "{s:?}");
+        for l in s.iter().flatten() {
+            assert!(l.chars().count() <= MAX_CHARS + 15, "{l}");
+        }
     }
 
     #[test]

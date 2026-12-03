@@ -9,13 +9,13 @@ Lay out a speaker's finished script as cuecard markdown (line breaks at breaths,
 
 ## 1. Make sure `cuecard` runs
 
-Run `cuecard --version`. If it's missing, install it:
+Run `cuecard --version`. If it's missing, **ask the speaker before installing**: the installer downloads and runs a script from GitHub, puts `cuecard` in `~/.cargo/bin`, and adds a line to their shell profile so it's on the `PATH`. With their go-ahead, run:
 
 ```sh
 curl --proto '=https' --tlsv1.2 -LsSf https://github.com/martinbalfanz/cuecard/releases/latest/download/cuecard-installer.sh | sh
 ```
 
-If that fails and `cargo` exists, fall back to `cargo install --git https://github.com/martinbalfanz/cuecard`. On Windows use the PowerShell installer from the README.
+If that fails and `cargo` exists, fall back to `cargo install --git https://github.com/martinbalfanz/cuecard`. On Windows use the PowerShell installer from the README. If they decline, stop here: the skill needs `cuecard` to render.
 
 If it is installed, check it is current, since this skill may rely on features newer than the speaker's copy:
 
@@ -27,9 +27,9 @@ latest=$(curl -fsSI https://github.com/martinbalfanz/cuecard/releases/latest |
   echo "outdated: $local -> $latest"
 ```
 
-When it prints `outdated`, tell the speaker both versions and update: `cuecard-update` if it exists, otherwise re-run the install command above (or `cargo install --git https://github.com/martinbalfanz/cuecard --force` for a cargo install). When the check can't reach GitHub, carry on with the installed version.
+When it prints `outdated`, tell the speaker both versions and **ask before updating**. With their go-ahead, run `cuecard-update` if it exists, otherwise re-run the install command above (or `cargo install --git https://github.com/martinbalfanz/cuecard --force` for a cargo install). If they decline, or the check can't reach GitHub, carry on with the installed version.
 
-Done when `cuecard --version` prints the latest version, or the installed one if offline. Read `cuecard --help` once: it is the authority on the markdown format and keys.
+Done when `cuecard --version` prints a version the speaker has agreed to use. Read `cuecard --help` once: it is the authority on the markdown format and keys.
 
 ## 2. Intake
 

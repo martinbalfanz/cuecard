@@ -32,7 +32,7 @@ On older versions: `/plugin marketplace add martinbalfanz/cuecard`, then `/plugi
 
 **Codex**: copy [`skills/cuecard`](skills/cuecard) into your Codex skills folder (`~/.codex/skills/`).
 
-Then ask for it in plain words, for example: "turn this transcript into speaker notes, I have 90 seconds." The skill installs the `cuecard` CLI if it's missing.
+Then ask for it in plain words, for example: "turn this transcript into speaker notes, I have 90 seconds." If the `cuecard` CLI is missing, the skill offers to install it.
 
 ## What you get
 
@@ -162,7 +162,7 @@ cuecard-update
 
 The install script puts `cuecard-update` next to `cuecard` (from 0.2.1 on). It fetches the latest release and replaces the binary. On older installs, or if `cuecard-update` is missing, run the install command again: it overwrites the old version. For a cargo install, use `cargo install --git https://github.com/martinbalfanz/cuecard --force`.
 
-The agent skill checks for a newer release each time it runs and updates `cuecard` for you.
+The agent skill checks for a newer release each time it runs and offers to update `cuecard` for you. It asks before installing or updating anything.
 
 ### Releasing
 

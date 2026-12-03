@@ -128,6 +128,11 @@ fn run() -> Result<(), String> {
     } else {
         fs::read_to_string(&o.input).map_err(|e| format!("can't read {}: {e}", o.input))?
     };
+    // Some Windows editors start UTF-8 files with a byte-order mark, which would
+    // otherwise hide the opening `---` of the frontmatter.
+    if let Some(rest) = src.strip_prefix('\u{feff}') {
+        src = rest.to_string();
+    }
     if o.auto {
         src = auto::reflow(&src)?;
     }
@@ -165,6 +170,12 @@ fn run() -> Result<(), String> {
         None if o.input == "-" => return Err("reading stdin needs -o <file> or --stdout".into()),
         None => PathBuf::from(&o.input).with_extension("html"),
     };
+    if o.input != "-" && same_file(Path::new(&o.input), &out) {
+        return Err(format!(
+            "writing {} would overwrite the input; pick another name with -o",
+            out.display()
+        ));
+    }
     fs::write(&out, &html).map_err(|e| format!("can't write {}: {e}", out.display()))?;
     if !o.quiet {
         eprintln!("wrote {} ({} steps)", out.display(), deck.steps.len());
@@ -186,26 +197,43 @@ fn write_stdout(s: &str) -> Result<(), String> {
     }
 }
 
-fn open_in_browser(path: &Path) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    let mut cmd = process::Command::new("open");
-    #[cfg(target_os = "windows")]
-    let mut cmd = {
-        let mut c = process::Command::new("cmd");
-        c.args(["/C", "start", ""]);
-        c
-    };
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    let mut cmd = process::Command::new("xdg-open");
+/// True when both paths name the same existing file.
+fn same_file(a: &Path, b: &Path) -> bool {
+    match (fs::canonicalize(a), fs::canonicalize(b)) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => false,
+    }
+}
 
-    cmd.arg(path)
-        .status()
-        .map_err(|e| format!("couldn't open browser: {e}"))
-        .and_then(|s| {
-            if s.success() {
-                Ok(())
-            } else {
-                Err("browser opener exited with an error".into())
-            }
-        })
+/// Opens the page with the platform's default handler. No shell is involved, so
+/// characters in the file name (`&`, `|`, …) are never interpreted as commands.
+fn open_in_browser(path: &Path) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        // explorer.exe reports exit code 1 even on success, so only a failure to
+        // launch counts as an error.
+        return process::Command::new("explorer.exe")
+            .arg(path)
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| format!("couldn't open browser: {e}"));
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        #[cfg(target_os = "macos")]
+        let opener = "open";
+        #[cfg(not(target_os = "macos"))]
+        let opener = "xdg-open";
+
+        let status = process::Command::new(opener)
+            .arg(path)
+            .status()
+            .map_err(|e| format!("couldn't open browser: {e}"))?;
+        if status.success() {
+            Ok(())
+        } else {
+            Err("browser opener exited with an error".into())
+        }
+    }
 }

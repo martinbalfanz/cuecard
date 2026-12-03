@@ -69,6 +69,7 @@ pub fn parse(src: &str) -> Result<(Deck, Vec<Warning>), String> {
     let mut idx = 0;
 
     if let Some(end) = frontmatter_end(&lines)? {
+        let mut warn_line = 0;
         for (j, raw) in lines[1..end].iter().enumerate() {
             let n = j + 2;
             let l = raw.trim();
@@ -83,7 +84,10 @@ pub fn parse(src: &str) -> Result<(Deck, Vec<Warning>), String> {
             match k.trim() {
                 "title" => deck.title = Some(unquote(v).to_string()),
                 "timer" => deck.timer = Some(parse_duration(first_word(v)).map_err(at)?),
-                "warn" => deck.warn = Some(parse_duration(first_word(v)).map_err(at)?),
+                "warn" => {
+                    deck.warn = Some(parse_duration(first_word(v)).map_err(at)?);
+                    warn_line = n;
+                }
                 "theme" => deck.theme = Some(parse_theme(first_word(v)).map_err(at)?),
                 "scale" => deck.scale = Some(parse_scale(first_word(v)).map_err(at)?),
                 other => warnings.push(Warning {
@@ -91,6 +95,17 @@ pub fn parse(src: &str) -> Result<(Deck, Vec<Warning>), String> {
                     message: format!("unknown frontmatter key `{other}` ignored"),
                 }),
             }
+        }
+        match (deck.warn, deck.timer) {
+            (Some(w), Some(t)) if w >= t => warnings.push(Warning {
+                line: warn_line,
+                message: "`warn` is at or after `timer`, so the clock goes straight to red".into(),
+            }),
+            (Some(_), None) => warnings.push(Warning {
+                line: warn_line,
+                message: "`warn` has no effect without `timer`".into(),
+            }),
+            _ => {}
         }
         idx = end + 1;
     }
@@ -232,7 +247,7 @@ pub fn parse_bullet(raw: &str) -> Option<(Bullet, &str)> {
         .chars()
         .map(|c| if c == '\t' { 2 } else { 1 })
         .sum();
-    let level = ((indent / 2) as u8).min(MAX_BULLET_LEVEL);
+    let level = (indent / 2).min(MAX_BULLET_LEVEL as usize) as u8;
 
     for m in ["- ", "* ", "+ ", "• "] {
         if let Some(rest) = t.strip_prefix(m) {
@@ -313,16 +328,17 @@ fn unquote(v: &str) -> &str {
 pub fn parse_duration(v: &str) -> Result<u32, String> {
     let v = v.trim();
     let err = || format!("can't read `{v}` as a duration (try 90, 90s, 2m or 1:30)");
+    let minutes = |m: u32| m.checked_mul(60).ok_or_else(err);
     if let Some((m, s)) = v.split_once(':') {
         let m: u32 = m.parse().map_err(|_| err())?;
         let s: u32 = s.parse().map_err(|_| err())?;
         if s >= 60 {
             return Err(err());
         }
-        return Ok(m * 60 + s);
+        return minutes(m)?.checked_add(s).ok_or_else(err);
     }
     if let Some(m) = v.strip_suffix('m') {
-        return m.trim().parse::<u32>().map(|m| m * 60).map_err(|_| err());
+        return minutes(m.trim().parse::<u32>().map_err(|_| err())?);
     }
     v.strip_suffix('s')
         .unwrap_or(v)
@@ -431,6 +447,26 @@ mod tests {
     }
 
     #[test]
+    fn warn_must_come_before_timer() {
+        let (_, w) = parse("---\ntimer: 60\nwarn: 90\n---\nhi").unwrap();
+        assert_eq!(w.len(), 1, "{w:?}");
+        assert_eq!(w[0].line, 3);
+        let (_, w) = parse("---\nwarn: 30\n---\nhi").unwrap();
+        assert_eq!(w.len(), 1, "{w:?}");
+        let (_, w) = parse("---\ntimer: 60\nwarn: 45\n---\nhi").unwrap();
+        assert!(w.is_empty(), "{w:?}");
+    }
+
+    #[test]
+    fn huge_indent_caps_instead_of_wrapping() {
+        let (d, _) = parse(&format!("{}- deep", " ".repeat(512))).unwrap();
+        assert_eq!(
+            d.steps[0].lines[0].bullet.as_ref().unwrap().level,
+            MAX_BULLET_LEVEL
+        );
+    }
+
+    #[test]
     fn bullets_levels_numbers_and_markers() {
         let b = |level, number: Option<&str>| {
             Some(Bullet {
@@ -525,6 +561,14 @@ mod tests {
         assert_eq!(parse_duration("2m"), Ok(120));
         assert_eq!(parse_duration("1:30"), Ok(90));
         assert!(parse_duration("1:75").is_err());
+        assert!(
+            parse_duration("99999999m").is_err(),
+            "overflow must not wrap"
+        );
+        assert!(
+            parse_duration("71582788:59").is_err(),
+            "overflow must not wrap"
+        );
         assert_eq!(parse_theme("AUTO"), Ok("auto".into()));
         assert_eq!(parse_scale("1.5"), Ok(1.5));
         assert_eq!(parse_scale("80%"), Ok(0.8));
