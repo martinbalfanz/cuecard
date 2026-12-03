@@ -1,0 +1,11 @@
+{
+  "name": "cuecard",
+  "owner": { "name": "Martin Balfanz" },
+  "plugins": [
+    {
+      "name": "cuecard",
+      "source": "./",
+      "description": "Speaker notes skill: structure and pace a finished script as a keyboard-stepped cuecard prompter."
+    }
+  ]
+}

@@ -11,6 +11,29 @@ cuecard talk.md --open            # notes you've already broken into lines
 cuecard draft.md --auto --open    # plain paragraphs; cuecard picks the breaks
 ```
 
+Or let your coding agent do the layout: the [cuecard skill](#agent-skill) structures a finished script and checks it against your time slot.
+
+## Agent skill
+
+The repo ships a skill for Claude Code and Codex that handles **structure and pacing**. Your words stay exactly as you wrote them: write and edit the script yourself (with an agent's help if you like), then hand it to the skill.
+
+1. You give it your script and the time limit.
+2. It places the breath breaks, steps, sections and stress words, renders the page, and checks that every spoken word matches your script.
+3. It estimates the time from your speaking pace and tells you how far over or under you are, so you know how much to cut.
+4. You do a timed read-through and share the transcript and time. It measures your real pace, moves breaks to where you actually paused, and points out lines you stumbled on, ad-libbed around or hedged, for you to edit.
+
+**Claude Code**:
+
+```
+/plugin install cuecard --marketplace martinbalfanz/cuecard
+```
+
+On older versions: `/plugin marketplace add martinbalfanz/cuecard`, then `/plugin install cuecard@cuecard`.
+
+**Codex**: copy [`skills/cuecard`](skills/cuecard) into your Codex skills folder (`~/.codex/skills/`).
+
+Then ask for it in plain words, for example: "turn this transcript into speaker notes, I have 90 seconds." The skill installs the `cuecard` CLI if it's missing.
+
 ## What you get
 
 - The current chunk in large type, with stress words highlighted
