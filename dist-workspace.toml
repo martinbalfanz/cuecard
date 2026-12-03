@@ -15,3 +15,8 @@ targets = ["aarch64-apple-darwin", "x86_64-apple-darwin", "x86_64-unknown-linux-
 install-path = "CARGO_HOME"
 # Whether to install an updater program
 install-updater = true
+
+[dist.github-custom-runners]
+# The macos-15 (Apple Silicon) pool repeatedly failed to pick up jobs;
+# cross-compile the arm64 binary on the Intel runner instead.
+aarch64-apple-darwin = "macos-15-intel"
