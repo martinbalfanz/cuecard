@@ -2,6 +2,8 @@
 
 Turn markdown speaker notes into a single HTML page you step through with the keyboard, one breath-sized chunk at a time.
 
+![Markdown notes on the left turn into a keyboard-stepped speaker prompter on the right](assets/hero.png)
+
 Built for talks where you read from notes in a small window (a quarter of the screen next to a video call, say) and scrolling isn't an option.
 
 ```sh

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>lectern hero</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1600px; height: 820px; overflow: hidden; }
+  body { position: relative; background: #f4f2ec; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+
+  .left { position: absolute; left: 0; top: 0; width: 760px; height: 100%; padding: 56px 0 0 64px; }
+  .brand { font-size: 44px; font-weight: 800; letter-spacing: -.02em; color: #15181c; }
+  .brand span { color: #e8892f; }
+  .tag { margin-top: 6px; font-size: 19px; color: #5b6168; max-width: 560px; line-height: 1.4; }
+
+  .editor { margin-top: 34px; width: 560px; background: #fff; border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(20,24,28,.12), 0 1px 0 rgba(20,24,28,.06); overflow: hidden; }
+  .tab { display: flex; align-items: center; gap: 8px; padding: 12px 18px; background: #f7f6f2;
+    border-bottom: 1px solid #ebe8e0; font: 500 14px ui-monospace, "SF Mono", Menlo, monospace; color: #6b7178; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: #dedad0; }
+  pre { margin: 0; padding: 18px 0 22px; font: 16.5px/1.62 ui-monospace, "SF Mono", Menlo, monospace; color: #2a2f35; }
+  pre .l { display: block; padding: 0 22px; }
+  pre .hl { background: #fff3e4; box-shadow: inset 3px 0 0 #e8892f; }
+  .fm { color: #9aa0a6; }
+  .h { color: #7b4fd6; font-weight: 600; }
+  .b { color: #d9731d; font-weight: 700; }
+
+  .right { position: absolute; inset: 0; background: #0c0e11;
+    clip-path: polygon(800px 0, 100% 0, 100% 100%, 690px 100%); }
+  .right::before { content: ""; position: absolute; inset: 0;
+    background: radial-gradient(800px 500px at 75% 45%, rgba(255,159,67,.10), transparent 70%); }
+
+  .window { position: absolute; left: 830px; top: 118px; width: 712px; height: 520px; border-radius: 14px; overflow: hidden;
+    background: #111418; box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06); }
+  .bar { height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #1a1e23;
+    font: 500 13px ui-monospace, "SF Mono", Menlo, monospace; color: #6b7480; }
+  .bar .dot { background: #343a42; }
+  .bar .name { margin-left: 10px; }
+  iframe { display: block; border: 0; width: 712px; height: 486px; }
+
+  .keys { position: absolute; left: 830px; top: 664px; display: flex; gap: 12px; align-items: center;
+    font-size: 15px; color: #7b8490; }
+  kbd { font: 600 13px ui-monospace, "SF Mono", Menlo, monospace; color: #d9dde2; background: #1e2329;
+    border: 1px solid #2d333a; border-bottom-width: 3px; border-radius: 7px; padding: 5px 10px; }
+
+  .arrow { position: absolute; left: 676px; top: 330px; width: 132px; height: 132px; border-radius: 50%;
+    background: #e8892f; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    box-shadow: 0 14px 40px rgba(232,137,47,.45), 0 0 0 10px rgba(244,242,236,.0); color: #fff; z-index: 2; }
+  .arrow svg { width: 54px; height: 54px; }
+  .cmd { position: absolute; left: 634px; top: 486px; width: 216px; text-align: center; z-index: 2;
+    font: 600 15px ui-monospace, "SF Mono", Menlo, monospace; color: #fff;
+    background: #1a1e23; border-radius: 8px; padding: 9px 0; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+  .cmd span { color: #e8892f; }
+</style>
+</head>
+<body>
+  <div class="left">
+    <div class="brand">lectern<span>.</span></div>
+    <div class="tag">Write speaker notes in markdown. Read them aloud one breath at a time, stepping with the space bar.</div>
+    <div class="editor">
+      <div class="tab"><span class="dot"></span><span class="dot"></span><span class="dot"></span>&nbsp; talk.md</div>
+<pre><span class="l fm">---</span><span class="l fm">title: lectern demo</span><span class="l fm">timer: 1:00</span><span class="l fm">---</span><span class="l"> </span><span class="l h">## How it works</span><span class="l hl">Write your notes in markdown.</span><span class="l hl">A blank line starts a new step.</span><span class="l"> </span><span class="l">Use <span class="b">**bold**</span> for the words</span><span class="l">you want to stress.</span></pre>
+    </div>
+  </div>
+
+  <div class="right"></div>
+
+  <div class="window">
+    <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="name">talk.html</span></div>
+    <iframe src="../examples/demo.html#3" scrolling="no"></iframe>
+  </div>
+  <div class="keys"><kbd>space</kbd> next <kbd>←</kbd> back <kbd>S</kbd> timer <kbd>Home</kbd> restart</div>
+
+  <div class="arrow">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15"/><path d="M13 6l6 6-6 6"/></svg>
+  </div>
+  <div class="cmd"><span>$</span> lectern talk.md</div>
+</body>
+</html>

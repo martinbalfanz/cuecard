@@ -1,3 +1,4 @@
 /target
 *.html
 !src/template.html
+!assets/hero.html
