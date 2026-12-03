@@ -47,13 +47,28 @@ pub fn render(deck: &Deck) -> String {
         .replace(DATA_SLOT, &json)
 }
 
-/// Spoken lines are separated by `<br>`; notes are block elements of their own.
+/// Unordered markers by nesting level.
+const BULLET_MARKS: [&str; 4] = ["•", "◦", "▪", "–"];
+
+/// Spoken lines are separated by `<br>`; notes and bullets are block elements of their own.
+/// Bullets carry their level as a class, so the stylesheet can indent and hang the marker.
 fn step_html(lines: &[Line]) -> String {
     let mut out = String::new();
     let mut prev_spoken = false;
     for l in lines {
         if l.note {
             out += &format!("<span class=\"note\">{}</span>", inline(&l.text));
+            prev_spoken = false;
+        } else if let Some(b) = &l.bullet {
+            let (cls, mark) = match &b.number {
+                Some(n) => (" num", escape_html(n)),
+                None => ("", BULLET_MARKS[b.level as usize].to_string()),
+            };
+            out += &format!(
+                "<span class=\"li l{}{cls}\"><span class=\"mk\">{mark}</span>{}</span>",
+                b.level,
+                inline(&l.text)
+            );
             prev_spoken = false;
         } else {
             if prev_spoken {
@@ -120,6 +135,18 @@ mod tests {
         assert_eq!(
             step_html(&d.steps[0].lines),
             "<span class=\"note\">look up</span>one<br>two<span class=\"note\">pause</span>three"
+        );
+    }
+
+    #[test]
+    fn bullets_render_with_markers_levels_and_numbers() {
+        let (d, _) = parse("Intro line\n- top\n  - sub\n1. first").unwrap();
+        assert_eq!(
+            step_html(&d.steps[0].lines),
+            "Intro line\
+             <span class=\"li l0\"><span class=\"mk\">•</span>top</span>\
+             <span class=\"li l1\"><span class=\"mk\">◦</span>sub</span>\
+             <span class=\"li l0 num\"><span class=\"mk\">1.</span>first</span>"
         );
     }
 }

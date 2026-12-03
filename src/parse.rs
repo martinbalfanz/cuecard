@@ -9,7 +9,7 @@
 //! - `> note` is a note to self: shown small, not meant to be read aloud
 //! - `**bold**` marks words to stress
 //! - `<!-- comments -->` are ignored
-//! - leading `- ` / `* ` bullet markers are stripped
+//! - `- `, `* `, `+ `, `• ` and `1. ` / `1) ` lines are bullets; indentation nests them
 
 #[derive(Debug, Default, PartialEq)]
 pub struct Deck {
@@ -32,6 +32,16 @@ pub struct Line {
     pub text: String,
     /// A note to self, rendered small and never read aloud.
     pub note: bool,
+    /// Set when the line is a list item.
+    pub bullet: Option<Bullet>,
+}
+
+#[derive(Debug, PartialEq, Clone)]
+pub struct Bullet {
+    /// Nesting depth, 0 for top level (capped at `MAX_BULLET_LEVEL`).
+    pub level: u8,
+    /// `Some("1.")` for a numbered item, `None` for an unordered one.
+    pub number: Option<String>,
 }
 
 #[derive(Debug, PartialEq)]
@@ -44,6 +54,11 @@ pub struct Warning {
 pub const MAX_LINE_CHARS: usize = 60;
 /// Steps with more spoken lines than this tend to overflow a small window.
 pub const MAX_STEP_LINES: usize = 6;
+/// Bullets wrap with a hanging indent, so they can run longer than a phrase line.
+pub const MAX_BULLET_CHARS: usize = 90;
+/// Bullet slides hold more lines than a breath; the page shrinks text to fit.
+pub const MAX_STEP_BULLETS: usize = 10;
+pub const MAX_BULLET_LEVEL: u8 = 3;
 pub const THEMES: &[&str] = &["dark", "light", "auto"];
 pub const SCALE_RANGE: (f32, f32) = (0.5, 3.0);
 
@@ -142,16 +157,25 @@ pub fn parse(src: &str) -> Result<(Deck, Vec<Warning>), String> {
             cur.push(Line {
                 text: note.trim().to_string(),
                 note: true,
+                bullet: None,
             });
             continue;
         }
 
-        let line = strip_bullet(t);
+        let (bullet, line) = match parse_bullet(raw) {
+            Some((b, text)) => (Some(b), text),
+            None => (None, t),
+        };
+        let max = if bullet.is_some() {
+            MAX_BULLET_CHARS
+        } else {
+            MAX_LINE_CHARS
+        };
         let len = line.replace("**", "").chars().count();
-        if len > MAX_LINE_CHARS {
+        if len > max {
             warnings.push(Warning {
                 line: n,
-                message: format!("line is {len} characters; consider breaking it (over {MAX_LINE_CHARS} is hard to read at a glance)"),
+                message: format!("line is {len} characters; consider breaking it (over {max} is hard to read at a glance)"),
             });
         }
         if line.matches("**").count() % 2 == 1 {
@@ -163,6 +187,7 @@ pub fn parse(src: &str) -> Result<(Deck, Vec<Warning>), String> {
         cur.push(Line {
             text: line.to_string(),
             note: false,
+            bullet,
         });
     }
     flush(
@@ -199,11 +224,44 @@ pub fn frontmatter_end(lines: &[&str]) -> Result<Option<usize>, String> {
         .ok_or_else(|| "frontmatter opens with `---` on line 1 but is never closed".to_string())
 }
 
-pub fn strip_bullet(t: &str) -> &str {
-    t.strip_prefix("- ")
-        .or_else(|| t.strip_prefix("* "))
-        .unwrap_or(t)
-        .trim()
+/// Recognises a list item. Indentation (2 spaces or a tab per level) sets the
+/// nesting level. Returns the bullet and the item text without its marker.
+pub fn parse_bullet(raw: &str) -> Option<(Bullet, &str)> {
+    let t = raw.trim_start();
+    let indent: usize = raw[..raw.len() - t.len()]
+        .chars()
+        .map(|c| if c == '\t' { 2 } else { 1 })
+        .sum();
+    let level = ((indent / 2) as u8).min(MAX_BULLET_LEVEL);
+
+    for m in ["- ", "* ", "+ ", "• "] {
+        if let Some(rest) = t.strip_prefix(m) {
+            return Some((
+                Bullet {
+                    level,
+                    number: None,
+                },
+                rest.trim(),
+            ));
+        }
+    }
+    let digits = t.chars().take_while(|c| c.is_ascii_digit()).count();
+    if (1..=3).contains(&digits) {
+        let after = &t[digits..];
+        for sep in [". ", ") "] {
+            if let Some(rest) = after.strip_prefix(sep) {
+                let number = format!("{}{}", &t[..digits], &sep[..1]);
+                return Some((
+                    Bullet {
+                        level,
+                        number: Some(number),
+                    },
+                    rest.trim(),
+                ));
+            }
+        }
+    }
+    None
 }
 
 fn flush(
@@ -216,11 +274,20 @@ fn flush(
     if cur.is_empty() {
         return;
     }
-    let spoken = cur.iter().filter(|l| !l.note).count();
-    if spoken > MAX_STEP_LINES {
+    let bullets = cur.iter().filter(|l| l.bullet.is_some()).count();
+    let prose = cur.iter().filter(|l| !l.note && l.bullet.is_none()).count();
+    if prose > MAX_STEP_LINES {
         warnings.push(Warning {
             line: start,
-            message: format!("step has {spoken} lines; consider splitting it (over {MAX_STEP_LINES} may not fit)"),
+            message: format!(
+                "step has {prose} lines; consider splitting it (over {MAX_STEP_LINES} may not fit)"
+            ),
+        });
+    }
+    if bullets > MAX_STEP_BULLETS {
+        warnings.push(Warning {
+            line: start,
+            message: format!("step has {bullets} bullets; consider splitting it (over {MAX_STEP_BULLETS} gets small)"),
         });
     }
     steps.push(Step {
@@ -361,6 +428,51 @@ mod tests {
         assert_eq!(d.steps.len(), 2);
         assert_eq!(texts(&d.steps[0]), vec!["one", "two"]);
         assert_eq!(texts(&d.steps[1]), vec!["three"]);
+    }
+
+    #[test]
+    fn bullets_levels_numbers_and_markers() {
+        let b = |level, number: Option<&str>| {
+            Some(Bullet {
+                level,
+                number: number.map(String::from),
+            })
+        };
+        let (d, w) =
+            parse("- top\n  - sub\n\t- tabbed\n      - deep\n• pasted\n+ plus\n1. one\n12) twelve\n2027. a year, not a list").unwrap();
+        assert!(w.is_empty(), "{w:?}");
+        let got: Vec<_> = d.steps[0]
+            .lines
+            .iter()
+            .map(|l| (l.text.as_str(), l.bullet.clone()))
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                ("top", b(0, None)),
+                ("sub", b(1, None)),
+                ("tabbed", b(1, None)),
+                ("deep", b(3, None)),
+                ("pasted", b(0, None)),
+                ("plus", b(0, None)),
+                ("one", b(0, Some("1."))),
+                ("twelve", b(0, Some("12)"))),
+                ("2027. a year, not a list", None),
+            ]
+        );
+    }
+
+    #[test]
+    fn bullet_limits_are_looser_than_prose() {
+        let long = format!("- {}", "x".repeat(MAX_LINE_CHARS + 10));
+        let many = (0..MAX_STEP_BULLETS)
+            .map(|i| format!("- b{i}"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let (_, w) = parse(&format!("{long}\n\n{many}")).unwrap();
+        assert!(w.is_empty(), "{w:?}");
+        let (_, w) = parse(&format!("{many}\n- one too many")).unwrap();
+        assert_eq!(w.len(), 1, "{w:?}");
     }
 
     #[test]

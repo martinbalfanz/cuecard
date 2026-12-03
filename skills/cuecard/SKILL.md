@@ -37,6 +37,12 @@ Write `<name>.md` next to the script (or where the speaker says). Frontmatter: a
 - **Bold** 0 to 2 stress words per step: key numbers, names, the one word that carries the claim.
 - **Notes** (`> ...`) only for delivery cues the speaker gives you ("pause after this", "slide 3").
 
+**Bullet input** (pointers per slide, outlines, lists pasted from a doc) stays bullets unless the speaker asks for sentences. A speaker glances at pointers and talks around them, so the breath rules above don't apply:
+
+- Keep every bullet as written: its marker (`-`, `*`, `•`, `1.`), its nesting (indentation), and its line. Never re-break or merge bullets.
+- One step per slide or group of pointers, under a `##` section named after the slide. Split a group only when it runs past 10 bullets.
+- Bold and notes work as above; prose lines between bullets stay prose.
+
 The words stay **verbatim**: same words, same order, same punctuation. Only line breaks, blank lines, headings, `**` and notes are added.
 
 ## 4. Verify

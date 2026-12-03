@@ -132,11 +132,10 @@ fn run() -> Result<(), String> {
         src = auto::reflow(&src)?;
     }
     if o.emit_md {
-        print!("{src}");
         if !src.ends_with('\n') {
-            println!();
+            src.push('\n');
         }
-        return Ok(());
+        return write_stdout(&src);
     }
 
     let (mut deck, warnings) = parse::parse(&src)?;
@@ -159,8 +158,7 @@ fn run() -> Result<(), String> {
     let html = render::render(&deck);
 
     if o.stdout {
-        print!("{html}");
-        return Ok(());
+        return write_stdout(&html);
     }
     let out = match o.output {
         Some(p) => p,
@@ -175,6 +173,17 @@ fn run() -> Result<(), String> {
         open_in_browser(&out)?;
     }
     Ok(())
+}
+
+/// Writes to stdout, treating a closed pipe (`cuecard … | head`) as a normal exit.
+fn write_stdout(s: &str) -> Result<(), String> {
+    use std::io::Write;
+    match std::io::stdout().lock().write_all(s.as_bytes()) {
+        Err(e) if e.kind() != std::io::ErrorKind::BrokenPipe => {
+            Err(format!("can't write output: {e}"))
+        }
+        _ => Ok(()),
+    }
 }
 
 fn open_in_browser(path: &Path) -> Result<(), String> {

@@ -6,6 +6,8 @@
 //!
 //! Rules:
 //! - frontmatter, headings and comments pass through unchanged
+//! - a paragraph containing bullets is a slide of pointers: it passes through
+//!   exactly as written, as one step
 //! - `> notes` pass through and stay with the text that follows them
 //! - a paragraph (blank-line separated) always starts a new step
 //! - every sentence starts a new line
@@ -14,7 +16,7 @@
 //! - never break inside `**bold**`, or between a number and the word after it
 //! - group whole sentences into steps of at most `MAX_STEP_LINES` lines
 
-use crate::parse::{frontmatter_end, strip_bullet};
+use crate::parse::{frontmatter_end, parse_bullet};
 
 /// Words a speaker naturally pauses before.
 const BREAK_BEFORE: &[&str] = &[
@@ -87,7 +89,8 @@ pub fn reflow(src: &str) -> Result<String, String> {
             out.push_str("\n\n");
             continue;
         }
-        block.push(t);
+        // Keep indentation: it carries bullet nesting.
+        block.push(raw.trim_end());
     }
     flush_block(&mut block, &mut out);
 
@@ -107,19 +110,26 @@ fn flush_block(block: &mut Vec<&str>, out: &mut String) {
     if block.is_empty() {
         return;
     }
+    let block = std::mem::take(block);
+
+    // Pointers are glanced at, not read word for word: leave the slide as written.
+    if block.iter().any(|l| parse_bullet(l).is_some()) {
+        for l in block {
+            out.push_str(l);
+            out.push('\n');
+        }
+        out.push('\n');
+        return;
+    }
+
     let mut units = Vec::new();
     let mut text = String::new();
-    for l in std::mem::take(block) {
-        let is_bullet = l.starts_with("- ") || l.starts_with("* ");
-        if l.starts_with('>') || is_bullet {
+    for l in block.iter().map(|l| l.trim()) {
+        if l.starts_with('>') {
             if !text.is_empty() {
                 units.push(Unit::Text(std::mem::take(&mut text)));
             }
-            units.push(if is_bullet {
-                Unit::Text(strip_bullet(l).to_string())
-            } else {
-                Unit::Note(l.to_string())
-            });
+            units.push(Unit::Note(l.to_string()));
         } else {
             if !text.is_empty() {
                 text.push(' ');
@@ -347,7 +357,7 @@ mod tests {
         let out = reflow(src).unwrap();
         assert!(out.starts_with("---\ntitle: t\n---\n\n## Intro\n\n> breathe\nOne.\n"));
         assert!(
-            out.contains("Five.\n\nSix.\n\na bullet\n\n<!-- c -->"),
+            out.contains("Five.\n\nSix.\n\n- a bullet\n\n<!-- c -->"),
             "{out}"
         );
         assert!(out.contains("<!-- c -->\n\n## Next\n\nEnd."), "{out}");
@@ -360,5 +370,14 @@ mod tests {
     fn notes_travel_with_the_next_text() {
         let out = reflow("A. B. C. D. E.\n> slow down\nF.").unwrap();
         assert!(out.contains("E.\n\n> slow down\nF."), "{out}");
+    }
+
+    #[test]
+    fn bullet_slides_pass_through_verbatim() {
+        let slide = "- core countries + India and Brazil, which is a long pointer that would otherwise wrap\n  - YouTube video, Google Docs\n1. rank by user impact\n2. fix the biggest first\n- six\n- seven";
+        let out = reflow(&format!("## Slide 2\n{slide}\n\nA. B.")).unwrap();
+        assert!(out.contains(&format!("## Slide 2\n\n{slide}\n\n")), "{out}");
+        let (deck, _) = crate::parse::parse(&out).unwrap();
+        assert_eq!(deck.steps[0].lines.len(), 6, "bullet slide stays one step");
     }
 }

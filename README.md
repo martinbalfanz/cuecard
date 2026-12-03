@@ -92,10 +92,25 @@ We have **four themes**.
 | Blank line or `---` | Next step |
 | `**bold**` | Highlighted stress word |
 | `> text` | Note to self: small, italic, not read aloud |
-| `- ` / `* ` at line start | Stripped, so pasted bullets work |
+| `- `, `* `, `•`, `1.` at line start | A bullet, shown with its marker; indent 2 spaces per level to nest |
 | `<!-- ... -->` | Ignored entirely (not shown) |
 
 cuecard warns (it doesn't fail) when a spoken line runs past 60 characters or a step has more than 6 spoken lines, since those tend not to fit a small window. Notes don't count.
+
+### Bullet slides
+
+Not every talk is read word for word. For pointers you glance at and talk around, write one step per slide as a list:
+
+```markdown
+## Slide 2 · Top site health
+- can't fix everything, pick our battles
+- top 1,000 sites: where new users spend their first days
+  - YouTube video, Google Docs
+1. rank by **user impact**
+2. fix the biggest problems first
+```
+
+Bullets wrap under their own text, sub-points indent, and numbered items keep their numbers. A slide with many points shrinks to fit the window instead of running off it. Bullets can run to 90 characters and a step to 10 bullets before cuecard warns.
 
 ## `--auto`: from paragraphs
 
@@ -109,6 +124,7 @@ cuecard talk.md --open                        # fine-tune by hand, then present
 The rules, in order:
 
 - Frontmatter, headings, comments and `> notes` are kept as they are
+- A paragraph with bullets is left exactly as written, as one step
 - Each paragraph starts a new step, and each sentence a new line
 - Inside a sentence, it breaks after a comma, before joining words ("and", "so", "because"…), or when a line gets long, preferring a spot before a preposition ("…the web works / in the browser")
 - It never breaks inside `**bold**` or between a number and its noun ("20,000 reports")
