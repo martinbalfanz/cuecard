@@ -1,7 +1,7 @@
 {
   "name": "cuecard",
   "description": "Lay out a finished script as speaker notes you read aloud one breath at a time, check it against your time limit, and re-pace it after timed rehearsals. Your words stay verbatim.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": { "name": "Martin Balfanz" },
   "homepage": "https://github.com/martinbalfanz/cuecard",
   "repository": "https://github.com/martinbalfanz/cuecard",
