@@ -154,6 +154,16 @@ Prebuilt archives for each platform are on the [releases page](https://github.co
 cargo install --git https://github.com/martinbalfanz/cuecard
 ```
 
+### Updating
+
+```sh
+cuecard-update
+```
+
+The install script puts `cuecard-update` next to `cuecard` (from 0.2.1 on). It fetches the latest release and replaces the binary. On older installs, or if `cuecard-update` is missing, run the install command again: it overwrites the old version. For a cargo install, use `cargo install --git https://github.com/martinbalfanz/cuecard --force`.
+
+The agent skill checks for a newer release each time it runs and updates `cuecard` for you.
+
 ### Releasing
 
 Bump `version` in `Cargo.toml`, commit, then tag and push:
