@@ -143,6 +143,5 @@ cuecard - -o talk.html            # read from stdin
 
 ## Roadmap
 
-- `--claude` / `--codex`: send the notes through Claude Code or Codex to place breath breaks and stress words, using [`prompts/refine.md`](prompts/refine.md), then render
 - Homebrew tap (`brew install martinbalfanz/tap/cuecard`)
 - Signed and notarized macOS binaries, if browser downloads become common

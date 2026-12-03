@@ -99,7 +99,6 @@ fn parse_args() -> Result<Option<Opts>, String> {
             "--emit-md" => o.emit_md = true,
             "--theme" => o.theme = Some(parse::parse_theme(&value("--theme")?)?),
             "--scale" => o.scale = Some(parse::parse_scale(&value("--scale")?)?),
-            "--claude" | "--codex" => return Err(format!("{a} is planned but not built yet")),
             s if s.starts_with('-') && s != "-" => {
                 return Err(format!("unknown option {s} (see --help)"))
             }
