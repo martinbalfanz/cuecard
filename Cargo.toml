@@ -4,9 +4,16 @@ version = "0.1.0"
 edition = "2021"
 description = "Turn markdown speaker notes into a keyboard-stepped HTML prompter"
 license = "MPL-2.0"
+repository = "https://github.com/martinbalfanz/cuecard"
+homepage = "https://github.com/martinbalfanz/cuecard"
 
 [dependencies]
 
 [profile.release]
 strip = true
 lto = true
+
+# The profile that 'dist' will build with
+[profile.dist]
+inherits = "release"
+lto = "thin"

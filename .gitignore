@@ -2,3 +2,4 @@
 *.html
 !src/template.html
 !assets/hero.html
+.DS_Store

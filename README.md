@@ -66,12 +66,41 @@ cuecard warns (it doesn't fail) when a line runs past 60 characters or a step ha
 
 ## Install
 
-Needs a Rust toolchain (`rustup` or `brew install rust`).
+**Homebrew** (macOS, Linux):
 
 ```sh
-cargo install --path .                 # from a checkout
-cargo install --git <repo-url>         # once it's hosted
+brew install martinbalfanz/tap/cuecard
 ```
+
+**Install script** (macOS, Linux):
+
+```sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/martinbalfanz/cuecard/releases/latest/download/cuecard-installer.sh | sh
+```
+
+**Windows** (PowerShell):
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/martinbalfanz/cuecard/releases/latest/download/cuecard-installer.ps1 | iex"
+```
+
+Prebuilt archives for each platform are on the [releases page](https://github.com/martinbalfanz/cuecard/releases). On macOS, prefer Homebrew or the install script: the binary isn't signed, so a copy downloaded through a browser gets blocked by Gatekeeper.
+
+**From source** (needs Rust):
+
+```sh
+cargo install --git https://github.com/martinbalfanz/cuecard
+```
+
+### Releasing
+
+Bump `version` in `Cargo.toml`, commit, then tag and push:
+
+```sh
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+The [dist](https://opensource.axo.dev/cargo-dist/) workflow in `.github/workflows/release.yml` builds every platform, creates the GitHub release, and updates the formula in [`martinbalfanz/homebrew-tap`](https://github.com/martinbalfanz/homebrew-tap). It needs a `HOMEBREW_TAP_TOKEN` repo secret with write access to the tap.
 
 ## Usage
 
@@ -86,6 +115,6 @@ By default the output goes next to the input with an `.html` extension.
 
 - `--auto`: take plain paragraphs and choose line and step breaks with simple rules (punctuation, ~8 words per line, ~5 lines per step)
 - `--claude` / `--codex`: send the notes through Claude Code or Codex to place breath breaks and stress words, using [`prompts/refine.md`](prompts/refine.md), then render
-- Prebuilt binaries (GitHub releases) so colleagues don't need Rust
+- Signed and notarized macOS binaries, if browser downloads become common
 - Light theme and font-size override (`theme:`, `scale:` in frontmatter)
 - Optional notes-to-self lines shown small and never read aloud
