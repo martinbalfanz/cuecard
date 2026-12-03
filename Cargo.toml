@@ -1,5 +1,5 @@
 [package]
-name = "lectern"
+name = "cuecard"
 version = "0.1.0"
 edition = "2021"
 description = "Turn markdown speaker notes into a keyboard-stepped HTML prompter"

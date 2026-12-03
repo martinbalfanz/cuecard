@@ -6,11 +6,11 @@ use std::path::{Path, PathBuf};
 use std::{env, fs, process};
 
 const HELP: &str = "\
-lectern: turn markdown speaker notes into a keyboard-stepped HTML prompter
+cuecard: turn markdown speaker notes into a keyboard-stepped HTML prompter
 
 USAGE:
-    lectern <notes.md> [options]
-    lectern - -o talk.html          read from stdin
+    cuecard <notes.md> [options]
+    cuecard - -o talk.html          read from stdin
 
 OPTIONS:
     -o, --output <file>   Write here (default: input path with .html)
@@ -40,7 +40,7 @@ IN THE BROWSER:
 
 fn main() {
     if let Err(e) = run() {
-        eprintln!("lectern: {e}");
+        eprintln!("cuecard: {e}");
         process::exit(1);
     }
 }
@@ -58,7 +58,7 @@ fn run() -> Result<(), String> {
                 return Ok(());
             }
             "-V" | "--version" => {
-                println!("lectern {}", env!("CARGO_PKG_VERSION"));
+                println!("cuecard {}", env!("CARGO_PKG_VERSION"));
                 return Ok(());
             }
             "-o" | "--output" => output = Some(PathBuf::from(args.next().ok_or("-o needs a file path")?)),

@@ -1,4 +1,4 @@
-//! Parses lectern markdown into a deck of steps.
+//! Parses cuecard markdown into a deck of steps.
 //!
 //! Format:
 //! - optional frontmatter between `---` lines (`title`, `timer`, `warn`)

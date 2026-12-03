@@ -1,10 +1,10 @@
 ---
-title: lectern demo
+title: cuecard demo
 timer: 1:00
 ---
 
 ## Welcome
-Hi, this is **lectern**.
+Hi, this is **cuecard**.
 Press space to go to the next step.
 
 Each step is one breath.

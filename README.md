@@ -1,4 +1,4 @@
-# lectern
+# cuecard
 
 Turn markdown speaker notes into a single HTML page you step through with the keyboard, one breath-sized chunk at a time.
 
@@ -7,7 +7,7 @@ Turn markdown speaker notes into a single HTML page you step through with the ke
 Built for talks where you read from notes in a small window (a quarter of the screen next to a video call, say) and scrolling isn't an option.
 
 ```sh
-lectern talk.md --open
+cuecard talk.md --open
 ```
 
 ## What you get
@@ -62,7 +62,7 @@ We have **four themes**.
 | `- ` / `* ` at line start | Stripped, so pasted bullets work |
 | `<!-- ... -->` | Ignored, for notes to yourself |
 
-lectern warns (it doesn't fail) when a line runs past 60 characters or a step has more than 6 lines, since those tend not to fit a small window.
+cuecard warns (it doesn't fail) when a line runs past 60 characters or a step has more than 6 lines, since those tend not to fit a small window.
 
 ## Install
 
@@ -76,8 +76,8 @@ cargo install --git <repo-url>         # once it's hosted
 ## Usage
 
 ```
-lectern <notes.md> [-o out.html] [--stdout] [--open] [-q]
-lectern - -o talk.html                 # read from stdin
+cuecard <notes.md> [-o out.html] [--stdout] [--open] [-q]
+cuecard - -o talk.html                 # read from stdin
 ```
 
 By default the output goes next to the input with an `.html` extension.

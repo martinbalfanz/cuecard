@@ -1,6 +1,6 @@
-# Refine speaker notes for lectern (draft for `--claude` / `--codex`)
+# Refine speaker notes for cuecard (draft for `--claude` / `--codex`)
 
-You are preparing speaker notes to be read aloud from a small screen, one step at a time. Rewrite the formatting of the notes below into lectern markdown. Change line breaks, step breaks and bold. Do not change the words unless a rule below says so.
+You are preparing speaker notes to be read aloud from a small screen, one step at a time. Rewrite the formatting of the notes below into cuecard markdown. Change line breaks, step breaks and bold. Do not change the words unless a rule below says so.
 
 ## Output format
 
