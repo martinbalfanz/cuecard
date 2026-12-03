@@ -1,6 +1,6 @@
 //! Renders a parsed deck into a single self-contained HTML file.
 
-use crate::parse::{escape_html, inline, Deck};
+use crate::parse::{escape_html, inline, Deck, Line};
 
 const TEMPLATE: &str = include_str!("template.html");
 const DATA_SLOT: &str = "/*__DATA__*/null";
@@ -10,24 +10,35 @@ const TITLE_SLOT: &str = "__TITLE__";
 const DEFAULT_WARN_RATIO: f64 = 0.85;
 
 pub fn render(deck: &Deck) -> String {
-    let title = deck.title.clone().unwrap_or_else(|| "Speaker Notes".to_string());
-    let warn = deck
-        .timer
-        .map(|t| deck.warn.unwrap_or((t as f64 * DEFAULT_WARN_RATIO).round() as u32));
+    let title = deck
+        .title
+        .clone()
+        .unwrap_or_else(|| "Speaker Notes".to_string());
+    let warn = deck.timer.map(|t| {
+        deck.warn
+            .unwrap_or((t as f64 * DEFAULT_WARN_RATIO).round() as u32)
+    });
 
     let mut json = String::from("{\"title\":");
     json += &js_str(&title);
     json += ",\"timer\":";
-    json += &opt_num(deck.timer);
+    json += &opt(deck.timer);
     json += ",\"warn\":";
-    json += &opt_num(warn);
+    json += &opt(warn);
+    json += ",\"theme\":";
+    json += &js_str(deck.theme.as_deref().unwrap_or("dark"));
+    json += ",\"scale\":";
+    json += &deck.scale.unwrap_or(1.0).to_string();
     json += ",\"steps\":[";
     for (k, s) in deck.steps.iter().enumerate() {
         if k > 0 {
             json.push(',');
         }
-        let html = s.lines.iter().map(|l| inline(l)).collect::<Vec<_>>().join("<br>");
-        json += &format!("{{\"section\":{},\"html\":{}}}", js_str(&s.section), js_str(&html));
+        json += &format!(
+            "{{\"section\":{},\"html\":{}}}",
+            js_str(&s.section),
+            js_str(&step_html(&s.lines))
+        );
     }
     json += "]}";
 
@@ -36,7 +47,26 @@ pub fn render(deck: &Deck) -> String {
         .replace(DATA_SLOT, &json)
 }
 
-fn opt_num(n: Option<u32>) -> String {
+/// Spoken lines are separated by `<br>`; notes are block elements of their own.
+fn step_html(lines: &[Line]) -> String {
+    let mut out = String::new();
+    let mut prev_spoken = false;
+    for l in lines {
+        if l.note {
+            out += &format!("<span class=\"note\">{}</span>", inline(&l.text));
+            prev_spoken = false;
+        } else {
+            if prev_spoken {
+                out += "<br>";
+            }
+            out += &inline(&l.text);
+            prev_spoken = true;
+        }
+    }
+    out
+}
+
+fn opt(n: Option<u32>) -> String {
     n.map(|n| n.to_string()).unwrap_or_else(|| "null".into())
 }
 
@@ -69,18 +99,27 @@ mod tests {
 
     #[test]
     fn renders_data_and_title() {
-        let (d, _) = parse("---\ntitle: A <b> & \"c\"\ntimer: 100\n---\n## S\n**hi** </script>\n").unwrap();
+        let (d, _) = parse("---\ntitle: A <b> & \"c\"\ntimer: 100\ntheme: light\nscale: 1.25\n---\n## S\n**hi** </script>\n").unwrap();
         let html = render(&d);
         assert!(!html.contains(DATA_SLOT));
         assert!(html.contains("<title>A &lt;b&gt; &amp; &quot;c&quot;</title>"));
-        assert!(html.contains("\"timer\":100,\"warn\":85"));
+        assert!(html.contains("\"timer\":100,\"warn\":85,\"theme\":\"light\",\"scale\":1.25"));
         assert!(!html.contains("</script> "), "script close must be escaped");
         assert!(html.contains("\\u003cb>hi\\u003c/b>"));
     }
 
     #[test]
-    fn no_timer_means_null() {
+    fn defaults() {
         let (d, _) = parse("hello").unwrap();
-        assert!(render(&d).contains("\"timer\":null,\"warn\":null"));
+        assert!(render(&d).contains("\"timer\":null,\"warn\":null,\"theme\":\"dark\",\"scale\":1,"));
+    }
+
+    #[test]
+    fn notes_render_as_blocks() {
+        let (d, _) = parse("> look up\none\ntwo\n> pause\nthree").unwrap();
+        assert_eq!(
+            step_html(&d.steps[0].lines),
+            "<span class=\"note\">look up</span>one<br>two<span class=\"note\">pause</span>three"
+        );
     }
 }

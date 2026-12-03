@@ -1,24 +1,41 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="cuecard">
 <title>__TITLE__</title>
 <style>
-  :root {
+  :root, :root[data-theme="dark"] {
     --bg: #111418;
     --fg: #f2f2f2;
     --muted: #7b8490;
     --accent: #ff9f43;
     --danger: #ff5c5c;
     --next: #4a525c;
+    --note: #8ea4bb;
     --rule: #262b31;
+    --help: #3d444c;
+    --toast-bg: #262b31;
   }
+  :root[data-theme="light"] {
+    --bg: #f7f5f0;
+    --fg: #15181c;
+    --muted: #6b7178;
+    --accent: #c4620c;
+    --danger: #c62828;
+    --next: #a3a39c;
+    --note: #4f6f8f;
+    --rule: #e3dfd6;
+    --help: #bdb8ad;
+    --toast-bg: #e3dfd6;
+  }
+  :root { --scale: 1; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
-  body { display: flex; flex-direction: column; overflow: hidden; cursor: default; user-select: none; }
+  body { display: flex; flex-direction: column; overflow: hidden; cursor: default; user-select: none;
+    transition: background .2s, color .2s; }
   header { display: flex; justify-content: space-between; align-items: center; gap: 2vw;
     padding: 2vh 4vw 0; font-size: clamp(12px, 2.4vh, 22px); color: var(--muted);
     letter-spacing: .08em; text-transform: uppercase; }
@@ -29,15 +46,23 @@
   #timer.warn { color: var(--accent); }
   #timer.over { color: var(--danger); }
   main { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 4vw; min-height: 0; }
-  #current { font-size: clamp(20px, 6.2vh, 64px); line-height: 1.35; font-weight: 500; }
+  #current { font-size: calc(clamp(20px, 6.2vh, 64px) * var(--scale)); line-height: 1.35; font-weight: 500; }
   #current b { color: var(--accent); font-weight: 700; }
-  #next { margin-top: 4vh; font-size: clamp(12px, 2.6vh, 26px); line-height: 1.4; color: var(--next);
+  #next { margin-top: 4vh; font-size: calc(clamp(12px, 2.6vh, 26px) * var(--scale)); line-height: 1.4; color: var(--next);
     border-top: 1px solid var(--rule); padding-top: 2vh; }
   #next b { font-weight: 600; }
   #next .label { display: block; font-size: .8em; letter-spacing: .08em; text-transform: uppercase; margin-bottom: .4em; }
+  .note { display: block; font-size: .5em; line-height: 1.4; font-style: italic; font-weight: 400;
+    color: var(--note); margin: .35em 0; }
+  .note::before { content: "✎  "; font-style: normal; }
+  #next .note { font-size: .8em; color: var(--next); }
   footer { height: .6vh; min-height: 3px; background: var(--rule); }
   #bar { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
-  #help { position: fixed; bottom: 1.5vh; right: 2vw; font-size: clamp(10px, 1.6vh, 14px); color: #3d444c; }
+  #help { position: fixed; bottom: 1.5vh; right: 2vw; font-size: clamp(10px, 1.6vh, 14px); color: var(--help); }
+  #toast { position: fixed; top: 7vh; left: 50%; transform: translateX(-50%); padding: .5em 1em; border-radius: 8px;
+    background: var(--toast-bg); color: var(--fg); font-size: clamp(12px, 2.2vh, 20px); opacity: 0; transition: opacity .3s;
+    pointer-events: none; font-variant-numeric: tabular-nums; }
+  #toast.show { opacity: .95; }
 </style>
 </head>
 <body>
@@ -46,14 +71,51 @@
   <div id="current"></div>
   <div id="next"></div>
 </main>
-<div id="help">S start timer · space / → next · ← back · T reset timer · Home restart + reset</div>
+<div id="toast"></div>
+<div id="help">space / → next · ← back · S timer · T reset · Home restart · L theme · + / − size</div>
 <footer><div id="bar"></div></footer>
 
 <script>
 const DATA = /*__DATA__*/null;
 const steps = DATA.steps;
+const root = document.documentElement;
 const $ = id => document.getElementById(id);
-let i = 0, start = null, tick = null;
+let i = 0, start = null, tick = null, toastTimer = null;
+
+// Per-viewer display preferences (theme, size), remembered per talk title.
+const PREF_KEY = "cuecard:" + DATA.title;
+function loadPrefs() { try { return JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch (e) { return {}; } }
+function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {} }
+const prefs = loadPrefs();
+const lightQuery = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null;
+
+function effectiveTheme() {
+  const t = prefs.theme || DATA.theme || "dark";
+  if (t === "auto") return lightQuery && lightQuery.matches ? "light" : "dark";
+  return t;
+}
+function scale() { return prefs.scale || DATA.scale || 1; }
+function applyDisplay() {
+  root.dataset.theme = effectiveTheme();
+  root.style.setProperty("--scale", scale());
+}
+if (lightQuery && lightQuery.addEventListener) lightQuery.addEventListener("change", applyDisplay);
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 900);
+}
+function setScale(s) {
+  prefs.scale = Math.round(Math.min(3, Math.max(0.5, s)) * 10) / 10;
+  savePrefs(); applyDisplay(); toast("Size " + Math.round(prefs.scale * 100) + "%");
+}
+function toggleTheme() {
+  prefs.theme = effectiveTheme() === "dark" ? "light" : "dark";
+  savePrefs(); applyDisplay(); toast(prefs.theme === "dark" ? "Dark" : "Light");
+}
 
 function fmt(s) { return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
 function updateTimer() {
@@ -99,11 +161,16 @@ document.addEventListener("keydown", e => {
   else if (k === "End") { e.preventDefault(); i = steps.length - 1; render(); }
   else if (k === "t" || k === "T") { resetTimer(); }
   else if (k === "s" || k === "S") { startTimer(); }
+  else if (k === "l" || k === "L") { toggleTheme(); }
+  else if (k === "+" || k === "=") { e.preventDefault(); setScale(scale() + 0.1); }
+  else if (k === "-" || k === "_") { e.preventDefault(); setScale(scale() - 0.1); }
+  else if (k === "0") { delete prefs.scale; savePrefs(); applyDisplay(); toast("Size " + Math.round(scale() * 100) + "%"); }
 });
 document.addEventListener("click", () => go(1));
 
 const h = parseInt(location.hash.slice(1), 10);
 if (h >= 1 && h <= steps.length) i = h - 1;
+applyDisplay();
 render();
 updateTimer();
 </script>

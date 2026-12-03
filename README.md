@@ -7,14 +7,17 @@ Turn markdown speaker notes into a single HTML page you step through with the ke
 Built for talks where you read from notes in a small window (a quarter of the screen next to a video call, say) and scrolling isn't an option.
 
 ```sh
-cuecard talk.md --open
+cuecard talk.md --open            # notes you've already broken into lines
+cuecard draft.md --auto --open    # plain paragraphs; cuecard picks the breaks
 ```
 
 ## What you get
 
 - The current chunk in large type, with stress words highlighted
 - The next chunk dimmed underneath, so you see what's coming
+- Notes to self (`> pause here`) shown small, so you never read them out
 - A timer with an optional target: orange near the limit, red past it
+- Dark and light themes, and text size you can change live
 - A progress bar, a step counter, and the current section label
 - Your position kept in the URL, so a reload doesn't lose your place
 - One self-contained file: works offline, no login, no network
@@ -29,8 +32,11 @@ cuecard talk.md --open
 | T | Reset the timer |
 | Home | Back to step 1 and reset the timer |
 | End | Last step |
+| L | Switch between light and dark |
+| + / − | Bigger / smaller text |
+| 0 | Reset text size |
 
-PageUp/PageDown means most presentation clickers work out of the box.
+PageUp/PageDown means most presentation clickers work out of the box. Theme and size changes are remembered per talk in that browser, so you set them once for the window you present from.
 
 ## Format
 
@@ -39,12 +45,15 @@ PageUp/PageDown means most presentation clickers work out of the box.
 title: Platform all-hands
 timer: 1:30      # target: 90, 90s, 2m or 1:30
 warn: 1:15       # optional; defaults to 85% of timer
+theme: light     # dark (default), light, or auto (follows the system)
+scale: 1.2       # text size, 0.5 to 3 (or 120%)
 ---
 
 ## Opening
 Hi, I'm Martin,
 product manager for Web Compatibility.
 
+> look up, smile
 Our mission is that the web works
 in the browser you choose.
 
@@ -59,18 +68,32 @@ We have **four themes**.
 | A line | One phrase line on screen |
 | Blank line or `---` | Next step |
 | `**bold**` | Highlighted stress word |
+| `> text` | Note to self: small, italic, not read aloud |
 | `- ` / `* ` at line start | Stripped, so pasted bullets work |
-| `<!-- ... -->` | Ignored, for notes to yourself |
+| `<!-- ... -->` | Ignored entirely (not shown) |
 
-cuecard warns (it doesn't fail) when a line runs past 60 characters or a step has more than 6 lines, since those tend not to fit a small window.
+cuecard warns (it doesn't fail) when a spoken line runs past 60 characters or a step has more than 6 spoken lines, since those tend not to fit a small window. Notes don't count.
 
-## Install
+## `--auto`: from paragraphs
 
-**Homebrew** (macOS, Linux):
+Write or paste plain paragraphs and let cuecard choose the breaks:
 
 ```sh
-brew install martinbalfanz/tap/cuecard
+cuecard draft.md --auto --emit-md > talk.md   # see and keep the result
+cuecard talk.md --open                        # fine-tune by hand, then present
 ```
+
+The rules, in order:
+
+- Frontmatter, headings, comments and `> notes` are kept as they are
+- Each paragraph starts a new step, and each sentence a new line
+- Inside a sentence, it breaks after a comma, before joining words ("and", "so", "because"…), or when a line gets long, preferring a spot before a preposition ("…the web works / in the browser")
+- It never breaks inside `**bold**` or between a number and its noun ("20,000 reports")
+- Whole sentences are grouped into steps of up to 5 lines
+
+It gets you most of the way. Your own breath breaks are still better, which is why `--emit-md` exists: start from the output and adjust.
+
+## Install
 
 **Install script** (macOS, Linux):
 
@@ -84,7 +107,7 @@ curl --proto '=https' --tlsv1.2 -LsSf https://github.com/martinbalfanz/cuecard/r
 powershell -ExecutionPolicy Bypass -c "irm https://github.com/martinbalfanz/cuecard/releases/latest/download/cuecard-installer.ps1 | iex"
 ```
 
-Prebuilt archives for each platform are on the [releases page](https://github.com/martinbalfanz/cuecard/releases). On macOS, prefer Homebrew or the install script: the binary isn't signed, so a copy downloaded through a browser gets blocked by Gatekeeper.
+Prebuilt archives for each platform are on the [releases page](https://github.com/martinbalfanz/cuecard/releases). On macOS, prefer the install script: the binary isn't signed, so a copy downloaded through a browser gets blocked by Gatekeeper.
 
 **From source** (needs Rust):
 
@@ -100,21 +123,26 @@ Bump `version` in `Cargo.toml`, commit, then tag and push:
 git tag v0.1.0 && git push origin v0.1.0
 ```
 
-The [dist](https://opensource.axo.dev/cargo-dist/) workflow in `.github/workflows/release.yml` builds every platform, creates the GitHub release, and updates the formula in [`martinbalfanz/homebrew-tap`](https://github.com/martinbalfanz/homebrew-tap). It needs a `HOMEBREW_TAP_TOKEN` repo secret with write access to the tap.
+The [dist](https://opensource.axo.dev/cargo-dist/) workflow in `.github/workflows/release.yml` builds every platform and creates the GitHub release with the installers.
 
 ## Usage
 
 ```
-cuecard <notes.md> [-o out.html] [--stdout] [--open] [-q]
-cuecard - -o talk.html                 # read from stdin
-```
+cuecard <notes.md> [options]
+cuecard - -o talk.html            # read from stdin
 
-By default the output goes next to the input with an `.html` extension.
+-o, --output <file>   write here (default: input path with .html)
+    --stdout          print the HTML instead
+    --open            open the result in the browser
+    --auto            choose line and step breaks for plain paragraphs
+    --emit-md         print the cuecard markdown (after --auto) and stop
+    --theme <name>    dark, light or auto (overrides frontmatter)
+    --scale <n>       text size, e.g. 1.2 or 120% (overrides frontmatter)
+-q, --quiet           no warnings or status output
+```
 
 ## Roadmap
 
-- `--auto`: take plain paragraphs and choose line and step breaks with simple rules (punctuation, ~8 words per line, ~5 lines per step)
 - `--claude` / `--codex`: send the notes through Claude Code or Codex to place breath breaks and stress words, using [`prompts/refine.md`](prompts/refine.md), then render
+- Homebrew tap (`brew install martinbalfanz/tap/cuecard`)
 - Signed and notarized macOS binaries, if browser downloads become common
-- Light theme and font-size override (`theme:`, `scale:` in frontmatter)
-- Optional notes-to-self lines shown small and never read aloud
